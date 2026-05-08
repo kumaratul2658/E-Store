@@ -1,47 +1,100 @@
+import { Request, Response } from "express";
+import { Webhook } from "svix";
+import { eq } from "drizzle-orm";
 
-import { Request, Response } from 'express';
 import { getEnv } from "../lib/env";
-import { verifyWebhook } from "@clerk/backend/webhooks";
 import { parseRole } from "../lib/roles";
 import { db } from "../db";
 import { users } from "../db/schema";
-import { eq } from "drizzle-orm";
 
-export async function clerkMiddlewareHandler(req: Request, res: Response) {
-    const env = getEnv();
+type ClerkWebhookEvent = {
+  type: string;
+  data: any;
+};
+
+export async function clerkMiddlewareHandler(
+  req: Request,
+  res: Response
+) {
+  const env = getEnv();
 
   try {
-    // webhook verification needs a shared secret; without it we cannot trust incoming POSTs.
+    /*
+    |--------------------------------------------------------------------------
+    | Check Webhook Secret
+    |--------------------------------------------------------------------------
+    */
+
     if (!env.CLERK_WEBHOOK_SECRET) {
-      res.status(503).send("Webhooks secret is not provided");
-      return;
+      return res.status(503).json({
+        error: "CLERK_WEBHOOK_SECRET is missing",
+      });
     }
 
-    // Clerk's verifier expects a Web Request with the raw body; Express may give Buffer or string.
-    const payload = req.body instanceof Buffer ? req.body.toString("utf8") : String(req.body);
+    /*
+    |--------------------------------------------------------------------------
+    | Get Raw Body
+    |--------------------------------------------------------------------------
+    */
 
-    const request = new Request("http://internal/webhooks/clerk", {
-      method: "POST",
-      headers: new Headers(req.headers as HeadersInit),
-      body: payload,
-    });
+    const payload = req.body.toString("utf8");
 
-    // throws if signature is wrong or body was tampered with; only then we trust evt.
-    const evt = await verifyWebhook(request, { signingSecret: env.CLERK_WEBHOOK_SECRET });
+    /*
+    |--------------------------------------------------------------------------
+    | Get Svix Headers
+    |--------------------------------------------------------------------------
+    */
 
-    if (evt.type === "user.created" || evt.type === "user.updated") {
+    const headers = {
+      "svix-id": req.headers["svix-id"] as string,
+      "svix-timestamp": req.headers["svix-timestamp"] as string,
+      "svix-signature": req.headers["svix-signature"] as string,
+    };
+
+    /*
+    |--------------------------------------------------------------------------
+    | Verify Webhook Signature
+    |--------------------------------------------------------------------------
+    */
+
+    const wh = new Webhook(env.CLERK_WEBHOOK_SECRET);
+
+    const evt = wh.verify(payload, headers) as ClerkWebhookEvent;
+
+    console.log("✅ Clerk webhook verified:", evt.type);
+
+    /*
+    |--------------------------------------------------------------------------
+    | User Created / Updated
+    |--------------------------------------------------------------------------
+    */
+
+    if (
+      evt.type === "user.created" ||
+      evt.type === "user.updated"
+    ) {
       const u = evt.data;
 
       const email =
-        u.email_addresses?.find((e) => e.id === u.primary_email_address_id)?.email_address ??
-        u.email_addresses?.[0]?.email_address;
+        u.email_addresses?.find(
+          (e: any) =>
+            e.id === u.primary_email_address_id
+        )?.email_address ??
+        u.email_addresses?.[0]?.email_address ??
+        null;
 
       const displayName =
-        [u.first_name, u.last_name].filter(Boolean).join(" ") || u.username || null;
+        [u.first_name, u.last_name]
+          .filter(Boolean)
+          .join(" ") ||
+        u.username ||
+        null;
 
       const role = parseRole(u.public_metadata?.role);
 
-      await db.insert(users).values({
+      await db
+        .insert(users)
+        .values({
           clerkUserId: u.id,
           email,
           displayName,
@@ -49,22 +102,49 @@ export async function clerkMiddlewareHandler(req: Request, res: Response) {
         })
         .onConflictDoUpdate({
           target: users.clerkUserId,
-          set: { email, displayName, role, updatedAt: new Date() },
+          set: {
+            email,
+            displayName,
+            role,
+            updatedAt: new Date(),
+          },
         });
+
+      console.log("✅ User synced:", u.id);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | User Deleted
+    |--------------------------------------------------------------------------
+    */
 
     if (evt.type === "user.deleted") {
       const id = evt.data.id;
+
       if (id) {
-        await db.delete(users).where(eq(users.clerkUserId, id));
+        await db
+          .delete(users)
+          .where(eq(users.clerkUserId, id));
+
+        console.log("🗑️ User deleted:", id);
       }
     }
 
-    res.json({ ok: true });
+    /*
+    |--------------------------------------------------------------------------
+    | Success Response
+    |--------------------------------------------------------------------------
+    */
+
+    return res.status(200).json({
+      success: true,
+    });
   } catch (err) {
-    // Bad signature, malformed payload, or DB error — do not leak details to the client.
-    console.error("Clerk webhook error", err);
-    res.status(400).json({ error: "Invalid webhook" });
+    console.error("❌ Clerk webhook error:", err);
+
+    return res.status(400).json({
+      error: "Invalid webhook",
+    });
   }
 }
-  
