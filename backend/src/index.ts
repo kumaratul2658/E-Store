@@ -7,8 +7,15 @@ import path from "node:path";
 import { clerkMiddleware } from "@clerk/express";
 import { clerkMiddlewareHandler } from "./webhooks/clerk";
 import { getEnv } from "./lib/env";
+import keepAliveCron from "./lib/cron";
 
-// Entry point of backend server
+/*
+|--------------------------------------------------------------------------
+| App Initialization
+|--------------------------------------------------------------------------
+| Creates the Express application and loads validated environment variables.
+|--------------------------------------------------------------------------
+*/
 
 const env = getEnv();
 
@@ -18,8 +25,9 @@ const app = express();
 |--------------------------------------------------------------------------
 | Clerk Webhook Route
 |--------------------------------------------------------------------------
-| MUST come before express.json()
-| because Clerk needs the raw request body
+| IMPORTANT:
+| This route MUST be registered before express.json()
+| because Clerk webhook verification requires the raw request body.
 |--------------------------------------------------------------------------
 */
 
@@ -32,10 +40,13 @@ app.post("/webhooks/clerk", rawJson, (req, res) => {
   void clerkMiddlewareHandler(req, res);
 });
 
-
 /*
 |--------------------------------------------------------------------------
-| Normal Middleware
+| Global Middleware
+|--------------------------------------------------------------------------
+| express.json() parses incoming JSON requests.
+| cors() enables frontend-backend communication across origins.
+| clerkMiddleware() attaches Clerk authentication/session helpers.
 |--------------------------------------------------------------------------
 */
 
@@ -47,17 +58,53 @@ app.use(clerkMiddleware());
 
 /*
 |--------------------------------------------------------------------------
-| Frontend Static Files
+| Health Check Endpoint
+|--------------------------------------------------------------------------
+| Used by uptime monitors, cron jobs, Docker health checks,
+| Railway, Render, or keep-alive systems.
+|--------------------------------------------------------------------------
+*/
+
+app.get("/health", (_req, res) => {
+  res.status(200).json({
+    ok: true,
+  });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Static Frontend Hosting
+|--------------------------------------------------------------------------
+| Serves the built frontend application from /public.
+| This allows frontend + backend deployment in one container.
 |--------------------------------------------------------------------------
 */
 
 const publicDir = path.join(process.cwd(), "public");
 
 if (fs.existsSync(publicDir)) {
+  /*
+  |--------------------------------------------------------------------------
+  | Serve Static Assets
+  |--------------------------------------------------------------------------
+  */
+
   app.use(express.static(publicDir));
 
+  /*
+  |--------------------------------------------------------------------------
+  | SPA Fallback Route
+  |--------------------------------------------------------------------------
+  | Sends index.html for client-side routes.
+  | Skips API and webhook endpoints.
+  |--------------------------------------------------------------------------
+  */
+
   app.get("/{*any}", (req, res, next) => {
-    if (req.method !== "GET" && req.method !== "HEAD") {
+    if (
+      req.method !== "GET" &&
+      req.method !== "HEAD"
+    ) {
       next();
       return;
     }
@@ -79,10 +126,26 @@ if (fs.existsSync(publicDir)) {
 
 /*
 |--------------------------------------------------------------------------
-| Start Server
+| Start HTTP Server
+|--------------------------------------------------------------------------
+| Starts the Express server on the configured port.
 |--------------------------------------------------------------------------
 */
 
 app.listen(env.PORT, () => {
-  console.log(`🚀 Server running on port ${env.PORT}`);
+  console.log(`🚀 Server listening on port ${env.PORT}`);
+
+  /*
+  |--------------------------------------------------------------------------
+  | Production Keep-Alive Cron
+  |--------------------------------------------------------------------------
+  | Prevents free hosting providers from putting the server to sleep.
+  |--------------------------------------------------------------------------
+  */
+
+  if (env.NODE_ENV === "production") {
+    keepAliveCron.start();
+
+    console.log("⏰ Keep-alive cron started");
+  }
 });
