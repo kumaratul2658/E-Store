@@ -8,6 +8,11 @@ import { clerkMiddleware } from "@clerk/express";
 import { clerkMiddlewareHandler } from "./webhooks/clerk";
 import { getEnv } from "./lib/env";
 import keepAliveCron from "./lib/cron";
+import productRouter from "./routes/productRouter";
+import meRouter from "./routes/meRouter";
+import streamRouter from "./routes/streamRouter";
+
+
 
 /*
 |--------------------------------------------------------------------------
@@ -70,6 +75,10 @@ app.get("/health", (_req, res) => {
     ok: true,
   });
 });
+
+app.use("/api/me", meRouter);
+app.use("/api/products", productRouter);
+app.use("./api/stream", streamRouter)
 
 /*
 |--------------------------------------------------------------------------
