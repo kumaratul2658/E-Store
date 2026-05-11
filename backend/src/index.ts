@@ -11,6 +11,7 @@ import keepAliveCron from "./lib/cron";
 import productRouter from "./routes/productRouter";
 import meRouter from "./routes/meRouter";
 import streamRouter from "./routes/streamRouter";
+import checkoutRouter from "./routes/checkoutRouter"
 
 
 
@@ -44,6 +45,9 @@ const rawJson = express.raw({
 app.post("/webhooks/clerk", rawJson, (req, res) => {
   void clerkMiddlewareHandler(req, res);
 });
+// app.post("/webhooks/polar", rawJson, (req, res) => {
+//   void polarsMiddlewareHandler(req, res);
+// });
 
 /*
 |--------------------------------------------------------------------------
@@ -78,7 +82,8 @@ app.get("/health", (_req, res) => {
 
 app.use("/api/me", meRouter);
 app.use("/api/products", productRouter);
-app.use("./api/stream", streamRouter)
+app.use("./api/stream", streamRouter);
+app.use("./api/checkout", checkoutRouter);
 
 /*
 |--------------------------------------------------------------------------
