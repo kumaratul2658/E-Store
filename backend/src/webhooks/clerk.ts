@@ -12,7 +12,7 @@ type ClerkWebhookEvent = {
   data: any;
 };
 
-export async function clerkMiddlewareHandler(
+export async function clerkWebhookHandler(
   req: Request,
   res: Response
 ) {

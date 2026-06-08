@@ -5,7 +5,10 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { clerkMiddleware } from "@clerk/express";
-import { clerkMiddlewareHandler } from "./webhooks/clerk";
+import { clerkWebhookHandler } from "./webhooks/clerk";
+
+
+
 import { getEnv } from "./lib/env";
 import keepAliveCron from "./lib/cron";
 import productRouter from "./routes/productRouter";
@@ -13,6 +16,7 @@ import meRouter from "./routes/meRouter";
 import streamRouter from "./routes/streamRouter";
 import checkoutRouter from "./routes/checkoutRouter"
 
+import { polarWebhookHandler } from "./webhooks/polar";
 
 
 /*
@@ -43,11 +47,11 @@ const rawJson = express.raw({
 });
 
 app.post("/webhooks/clerk", rawJson, (req, res) => {
-  void clerkMiddlewareHandler(req, res);
+  void clerkWebhookHandler(req, res);
 });
-// app.post("/webhooks/polar", rawJson, (req, res) => {
-//   void polarsMiddlewareHandler(req, res);
-// });
+app.post("/webhooks/polar", rawJson, (req, res) => {
+  void polarWebhookHandler(req, res);
+});
 
 /*
 |--------------------------------------------------------------------------
