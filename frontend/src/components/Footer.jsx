@@ -3,79 +3,98 @@ import {
     TruckIcon,
     HeadphonesIcon,
     ShieldCheckIcon,
+    ShoppingBagIcon,
 } from "lucide-react";
 
 export default function Footer() {
     return (
-        <footer className="border-t border-slate-800 bg-slate-950">
-            <div className="mx-auto max-w-7xl px-4 py-12">
+        <footer className="mt-auto border-t border-slate-800/60 bg-slate-950/95 backdrop-blur-xl">
+            <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
 
                 {/* Features */}
-                <div className="mb-10 grid gap-6 rounded-2xl border border-slate-800 bg-slate-900 p-6 md:grid-cols-3">
+                <div className="mb-12 grid gap-5 md:grid-cols-3">
+                    <div className="flex items-center gap-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 transition duration-300 hover:border-blue-500/40 hover:bg-slate-900">
+                        <div className="rounded-xl bg-blue-500/10 p-3">
+                            <TruckIcon className="size-7 text-blue-500" />
+                        </div>
 
-                    <div className="flex items-center gap-4">
-                        <TruckIcon className="size-8 text-blue-500" />
                         <div>
                             <h3 className="font-semibold text-slate-100">
                                 Free Shipping
                             </h3>
+
                             <p className="text-sm text-slate-400">
-                                Orders over $100
+                                Free delivery on orders above ₹499
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
-                        <ShieldCheckIcon className="size-8 text-green-500" />
+                    <div className="flex items-center gap-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 transition duration-300 hover:border-emerald-500/40 hover:bg-slate-900">
+                        <div className="rounded-xl bg-emerald-500/10 p-3">
+                            <ShieldCheckIcon className="size-7 text-emerald-500" />
+                        </div>
+
                         <div>
                             <h3 className="font-semibold text-slate-100">
                                 Secure Payment
                             </h3>
+
                             <p className="text-sm text-slate-400">
-                                Safe & encrypted checkout
+                                UPI, Cards & Net Banking
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
-                        <HeadphonesIcon className="size-8 text-orange-400" />
+                    <div className="flex items-center gap-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 transition duration-300 hover:border-orange-500/40 hover:bg-slate-900">
+                        <div className="rounded-xl bg-orange-500/10 p-3">
+                            <HeadphonesIcon className="size-7 text-orange-400" />
+                        </div>
+
                         <div>
                             <h3 className="font-semibold text-slate-100">
-                                24/7 Support
+                                24×7 Support
                             </h3>
+
                             <p className="text-sm text-slate-400">
-                                Dedicated support team
+                                Dedicated customer service
                             </p>
                         </div>
                     </div>
                 </div>
 
                 {/* Footer Links */}
-                <div className="grid gap-10 md:grid-cols-4">
+                <div className="grid gap-10 border-t border-slate-800 py-10 sm:grid-cols-2 lg:grid-cols-4">
 
                     {/* Brand */}
                     <div>
-                        <h2 className="text-2xl font-bold text-blue-500">
-                            E-Store
-                        </h2>
+                        <div className="mb-4 flex items-center gap-3">
+                            <div className="rounded-xl bg-blue-500/10 p-2">
+                                <ShoppingBagIcon className="size-6 text-blue-500" />
+                            </div>
 
-                        <p className="mt-4 text-sm leading-7 text-slate-400">
-                            Premium workspace tools and hardware
-                            with fast delivery and trusted support.
+                            <h2 className="text-2xl font-bold text-white">
+                                E-Store
+                            </h2>
+                        </div>
+
+                        <p className="leading-7 text-slate-400">
+                            Premium shopping experience with
+                            fast delivery, secure payment
+                            and trusted customer support.
                         </p>
                     </div>
 
                     {/* Shop */}
                     <div>
-                        <h3 className="mb-4 font-semibold text-slate-100">
+                        <h3 className="mb-5 text-lg font-semibold text-white">
                             Shop
                         </h3>
 
-                        <ul className="space-y-2">
+                        <ul className="space-y-3">
                             <li>
                                 <Link
                                     to="/"
-                                    className="text-slate-400 hover:text-blue-500"
+                                    className="text-slate-400 transition hover:text-blue-500"
                                 >
                                     Products
                                 </Link>
@@ -84,7 +103,7 @@ export default function Footer() {
                             <li>
                                 <Link
                                     to="/cart"
-                                    className="text-slate-400 hover:text-blue-500"
+                                    className="text-slate-400 transition hover:text-blue-500"
                                 >
                                     Cart
                                 </Link>
@@ -93,7 +112,7 @@ export default function Footer() {
                             <li>
                                 <Link
                                     to="/orders"
-                                    className="text-slate-400 hover:text-blue-500"
+                                    className="text-slate-400 transition hover:text-blue-500"
                                 >
                                     Orders
                                 </Link>
@@ -103,20 +122,20 @@ export default function Footer() {
 
                     {/* Support */}
                     <div>
-                        <h3 className="mb-4 font-semibold text-slate-100">
+                        <h3 className="mb-5 text-lg font-semibold text-white">
                             Support
                         </h3>
 
-                        <ul className="space-y-2">
-                            <li className="text-slate-400">
+                        <ul className="space-y-3">
+                            <li className="text-slate-400 hover:text-blue-500 transition cursor-pointer">
                                 Live Chat
                             </li>
 
-                            <li className="text-slate-400">
+                            <li className="text-slate-400 hover:text-blue-500 transition cursor-pointer">
                                 Help Center
                             </li>
 
-                            <li className="text-slate-400">
+                            <li className="text-slate-400 hover:text-blue-500 transition cursor-pointer">
                                 Video Support
                             </li>
                         </ul>
@@ -124,23 +143,30 @@ export default function Footer() {
 
                     {/* Company */}
                     <div>
-                        <h3 className="mb-4 font-semibold text-slate-100">
+                        <h3 className="mb-5 text-lg font-semibold text-white">
                             Company
                         </h3>
 
-                        <p className="text-sm leading-7 text-slate-400">
-                            Building premium shopping experiences
-                            with secure payments and human support.
+                        <p className="leading-7 text-slate-400">
+                            Building premium shopping
+                            experiences with secure
+                            transactions and human support.
                         </p>
                     </div>
                 </div>
 
-                {/* Copyright */}
-                <div className="mt-10 border-t border-slate-800 pt-6 text-center">
-                    <p className="text-sm text-slate-500">
-                        © {new Date().getFullYear()} E-Store Supply.
-                        All rights reserved.
-                    </p>
+                {/* Bottom */}
+                <div className="border-t border-slate-800 pt-6">
+                    <div className="flex flex-col items-center justify-between gap-4 text-sm text-slate-500 md:flex-row">
+                        <p>
+                            © {new Date().getFullYear()} E-Store.
+                            All rights reserved.
+                        </p>
+
+                        <p>
+                            Prices shown in INR (₹)
+                        </p>
+                    </div>
                 </div>
             </div>
         </footer>
