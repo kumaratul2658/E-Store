@@ -1,34 +1,46 @@
-import {
-  Show,
-  SignInButton,
-  SignUpButton,
-  UserButton,
-  useAuth
-} from '@clerk/react'
+import { Show, SignInButton, SignUpButton, useAuth, UserButton } from "@clerk/react";
+import PageLoader from "./components/PageLoader";
+import Layout from "./components/Layout";
+import { Routes, Route, Navigate } from "react-router";
+import HomePage from "./pages/HomePage";
 
-import PageLoader from './components/PageLoader';
-import Layout from './components/Layout';
 function App() {
-  const { isLoaded } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
 
-  if (!isLoaded) {
-    return <PageLoader />;
-  }
+  if (!isLoaded) return <PageLoader />;
+
   return (
     <Layout>
-      <header>
-        <Show when="signed-out">
-          <SignInButton mode='model' />
-          <SignUpButton mode='model' />
-        </Show>
-        <Show when="signed-in">
-          <UserButton />
-        </Show>
-      </header>
-      <p className="text-lg">Hello, Atul Kumar!</p>
-      <button className="bg-blue-500 text-white px-4 py-2 rounded">Click Me</button>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        {/* <Route path="/cart" element={<CartPage />} />
+        <Route path="/product/:slug" element={<ProductDetailPage />} />
+        <Route
+          path="/orders"
+          element={isSignedIn ? <OrdersPage /> : <Navigate to={"/"} replace />}
+        />
+        <Route path="/checkout/return" element={<CheckoutReturnPage />} />
+
+        <Route path="/demo-sentry" element={<SentryDemoPage />} />
+
+        <Route
+          path="/orders/:id/call"
+          element={isSignedIn ? <OrderVideoPage /> : <Navigate to={"/"} replace />}
+        />
+
+        <Route
+          path="/admin"
+          element={isSignedIn ? <AdminProductsPage /> : <Navigate to="/" replace />}
+        /> */}
+
+        {/* NESTED ROUTES */}
+        {/* <Route path="/orders/:id" element={<OrderDetailPage />}>
+          <Route index element={<OrderSummaryPage />} />
+          <Route path="chat" element={<OrderChatPage />} />
+        </Route> */}
+      </Routes>
     </Layout>
-  )
+  );
 }
 
-export default App
+export default App;
