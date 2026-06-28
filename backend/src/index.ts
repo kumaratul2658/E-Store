@@ -1,44 +1,36 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+
 import fs from "node:fs";
 import path from "node:path";
+
 import * as Sentry from "@sentry/node";
 
 import { clerkMiddleware } from "@clerk/express";
-
+import { clerkWebhookHandler } from "./webhooks/clerk";
 import { getEnv } from "./lib/env";
 import keepAliveCron from "./lib/cron";
-
-import { clerkWebhookHandler } from "./webhooks/clerk";
-import { polarWebhookHandler } from "./webhooks/polar";
-import { sentryClerkUserMiddleware } from "./middleware/sentryClerkUser";
 
 import productRouter from "./routes/productRouter";
 import meRouter from "./routes/meRouter";
 import streamRouter from "./routes/streamRouter";
-import checkoutRouter from "./routes/checkoutRouter";
+import chekoutRouter from "./routes/checkoutRouter";
 import adminRouter from "./routes/adminRouter";
 import orderRouter from "./routes/orderRouter";
-/*
-|--------------------------------------------------------------------------
-| Application Setup
-|--------------------------------------------------------------------------
-| Load validated environment variables and create the Express app.
-|--------------------------------------------------------------------------
-*/
+
+import { polarWebhookHandler } from "./webhooks/polar";
+import { sentryClerkUserMiddleware } from "./middleware/sentryClerkUser";
+
+// Application Setup
+// Load validated environment variables and initialize Express.
 
 const env = getEnv();
 const app = express();
 
-/*
-|--------------------------------------------------------------------------
-| Webhook Routes
-|--------------------------------------------------------------------------
-| Webhook signature verification requires the original request body.
-| These routes must be registered before express.json().
-|--------------------------------------------------------------------------
-*/
+// Webhook Routes
+// Webhook signature verification requires the raw request body,
+// so these routes must be registered before express.json().
 
 const rawJson = express.raw({
   type: "application/json",
@@ -53,61 +45,34 @@ app.post("/webhooks/polar", rawJson, (req, res) => {
   void polarWebhookHandler(req, res);
 });
 
-/*
-|--------------------------------------------------------------------------
-| Global Middleware
-|--------------------------------------------------------------------------
-| Configure request parsing, CORS, authentication, and Sentry user context.
-|--------------------------------------------------------------------------
-*/
+// Global Middleware
+// Configure request parsing, CORS, authentication,
+// and Sentry user context.
 
 app.use(express.json());
-
 app.use(cors());
-
 app.use(clerkMiddleware());
-
 app.use(sentryClerkUserMiddleware);
 
-/*
-|--------------------------------------------------------------------------
-| Health Check
-|--------------------------------------------------------------------------
-| Used by deployment platforms, uptime monitors, and keep-alive jobs
-| to verify that the server is running.
-|--------------------------------------------------------------------------
-*/
+// Health Check Endpoint
+// Used by deployment platforms and uptime monitors.
 
 app.get("/health", (_req, res) => {
-  res.status(200).json({
-    ok: true,
-  });
+  res.json({ ok: true });
 });
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-| Feature-specific route groups.
-|--------------------------------------------------------------------------
-*/
+// API Routes
+// Register feature-specific route groups.
 
 app.use("/api/me", meRouter);
 app.use("/api/products", productRouter);
 app.use("/api/stream", streamRouter);
-app.use("/api/checkout", checkoutRouter);
+app.use("/api/checkout", chekoutRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/orders", orderRouter);
 
-
-/*
-|--------------------------------------------------------------------------
-| Frontend Hosting
-|--------------------------------------------------------------------------
-| If a frontend build exists, serve static assets and return
-| index.html for client-side routes.
-|--------------------------------------------------------------------------
-*/
+// Frontend Hosting
+// Serve the frontend build and allow client-side routing.
 
 const publicDir = path.join(process.cwd(), "public");
 
@@ -117,15 +82,17 @@ if (fs.existsSync(publicDir)) {
   app.get("/{*any}", (req, res, next) => {
     // Ignore non-browser requests
     if (req.method !== "GET" && req.method !== "HEAD") {
-      return next();
+      next();
+      return;
     }
 
-    // Allow API and webhook routes to continue normally
+    // Skip API and webhook routes
     if (
       req.path.startsWith("/api") ||
       req.path.startsWith("/webhooks")
     ) {
-      return next();
+      next();
+      return;
     }
 
     // Let the frontend router handle the route
@@ -136,14 +103,9 @@ if (fs.existsSync(publicDir)) {
   });
 }
 
-/*
-|--------------------------------------------------------------------------
-| Error Handling
-|--------------------------------------------------------------------------
-| Capture unexpected errors with Sentry and return a safe response
-| to the client without exposing internal details.
-|--------------------------------------------------------------------------
-*/
+// Error Handling
+// Capture errors with Sentry and return a safe response
+// without exposing internal application details.
 
 Sentry.setupExpressErrorHandler(app);
 
@@ -160,25 +122,19 @@ app.use(
 
     res.status(500).json({
       error: "Internal server error",
-      ...(sentryId && { sentryId }),
+      ...(sentryId !== undefined && { sentryId }),
     });
   }
 );
 
-/*
-|--------------------------------------------------------------------------
-| Server Startup
-|--------------------------------------------------------------------------
-| Start the HTTP server and enable the keep-alive cron job
-| in production environments.
-|--------------------------------------------------------------------------
-*/
+// Server Startup
+// Start the server and enable keep-alive cron jobs
+// in production environments.
 
 app.listen(env.PORT, () => {
-  console.log(`🚀 Server listening on port ${env.PORT}`);
+  console.log("Listening on port:", env.PORT);
 
   if (env.NODE_ENV === "production") {
     keepAliveCron.start();
-    console.log("⏰ Keep-alive cron started");
   }
 });

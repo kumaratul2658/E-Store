@@ -15,7 +15,7 @@ export function CatalogProductCard({ product }) {
                 to={`/product/${product.slug}`}
                 className="relative overflow-hidden"
             >
-                <div className="aspect-[4/3] bg-slate-800">
+                <div className="aspect-4/3 bg-slate-800">
                     {product.imageUrl && (
                         <img
                             src={imageKitOptimizedUrl(
