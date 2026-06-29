@@ -36,14 +36,18 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
       });
     }
 
-    if (!env.POLAR_ACCESS_TOKEN || !env.POLAR_CHECKOUT_PRODUCT_ID) {
+    if (!env.POLAR_ACCESS_TOKEN) {
       return res.status(503).json({ error: "Payments not configured" });
+    }
+
+    if (!env.POLAR_CHECKOUT_PRODUCT_ID) {
+      return res.status(503).json({ error: "Missing checkout product id" });
     }
 
     const localUser = await getLocalUser(userId);
 
     if (!localUser) {
-      return res.status(503).json({ error: "Account not synced yet" });
+      return res.status(503).json({ error: "User not synced" });
     }
 
     const ids = parsed.data.items.map(i => i.productId);
@@ -54,7 +58,7 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
       .where(and(inArray(products.id, ids), eq(products.active, true)));
 
     if (prodRows.length !== ids.length) {
-      return res.status(400).json({ error: "Invalid products" });
+      return res.status(400).json({ error: "Invalid products in cart" });
     }
 
     const byId = new Map(prodRows.map(p => [p.id, p]));
@@ -64,9 +68,7 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
     const lines = parsed.data.items.map(item => {
       const product = byId.get(item.productId);
 
-      if (!product) {
-        throw new Error("Product missing during checkout build");
-      }
+      if (!product) throw new Error("Product missing");
 
       totalCents += product.priceCents * item.quantity;
 
@@ -90,8 +92,16 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
       currency: "INR",
     }).returning();
 
+    const successUrl =
+      `${env.FRONTEND_URL}/checkout/return?checkout_id={CHECKOUT_ID}`;
+
+    const returnUrl =
+      `${env.FRONTEND_URL}/cart`;
+
+    // ✅ CORRECT POLAR INTEGRATION (your original working pattern)
     const checkout = await polarCreateCheckout(env, {
       products: [env.POLAR_CHECKOUT_PRODUCT_ID],
+
       prices: {
         [env.POLAR_CHECKOUT_PRODUCT_ID]: [
           {
@@ -101,8 +111,9 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
           },
         ],
       },
-      success_url: `${env.FRONTEND_URL}/checkout/return?checkout_id={CHECKOUT_ID}`,
-      return_url: `${env.FRONTEND_URL}/cart`,
+
+      success_url: successUrl,
+      return_url: returnUrl,
       external_customer_id: userId,
       metadata: {
         checkout_session_id: session.id,
@@ -115,8 +126,9 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
       .where(eq(checkoutSessions.id, session.id));
 
     return res.json({ checkoutUrl: checkout.url });
+
   } catch (err) {
-    console.error("Checkout error:", err);
-    next(err);
+    console.error("🔥 CHECKOUT ERROR:", err);
+    return next(err);
   }
 }
