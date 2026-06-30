@@ -127,10 +127,10 @@ function OrdersPage() {
 
                                             <span
                                                 className={`rounded-full px-3 py-1 text-xs font-semibold ${o.status === "paid"
-                                                        ? "bg-emerald-500/20 text-emerald-400"
-                                                        : o.status === "pending"
-                                                            ? "bg-amber-500/20 text-amber-400"
-                                                            : "bg-red-500/20 text-red-400"
+                                                    ? "bg-emerald-500/20 text-emerald-400"
+                                                    : o.status === "pending"
+                                                        ? "bg-amber-500/20 text-amber-400"
+                                                        : "bg-red-500/20 text-red-400"
                                                     }`}
                                             >
                                                 {o.status}
@@ -154,7 +154,7 @@ function OrdersPage() {
                                             </p>
 
                                             <p className="mt-1 text-2xl font-bold text-white">
-                                                {formatPrice(o.totalCents, "usd")}
+                                                {formatPrice(o.totalCents, "inr")}
                                             </p>
                                         </div>
 
